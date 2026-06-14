@@ -3,11 +3,27 @@ import { supabase } from '../lib/supabase'
 import { useAppStore } from '../store/useAppStore'
 import type { User } from '../types'
 
+const DEMO_USER: User = {
+  id: 'demo-user-001',
+  email: 'demo@fluix.ai',
+  full_name: 'Demo Student',
+  created_at: new Date().toISOString(),
+}
+
+const DEMO_KEY = 'fluix-demo-mode'
+
 export function useAuth() {
   const { user, setUser } = useAppStore()
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // Check demo mode first
+    if (localStorage.getItem(DEMO_KEY) === 'true') {
+      setUser(DEMO_USER)
+      setLoading(false)
+      return
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setUser({
@@ -28,7 +44,7 @@ export function useAuth() {
           full_name: session.user.user_metadata?.full_name,
           created_at: session.user.created_at,
         })
-      } else {
+      } else if (localStorage.getItem(DEMO_KEY) !== 'true') {
         setUser(null)
       }
     })
@@ -50,10 +66,16 @@ export function useAuth() {
     return { data, error }
   }
 
+  const signInDemo = () => {
+    localStorage.setItem(DEMO_KEY, 'true')
+    setUser(DEMO_USER)
+  }
+
   const signOut = async () => {
+    localStorage.removeItem(DEMO_KEY)
     await supabase.auth.signOut()
     setUser(null)
   }
 
-  return { user, loading, signUp, signIn, signOut }
+  return { user, loading, signUp, signIn, signInDemo, signOut }
 }
